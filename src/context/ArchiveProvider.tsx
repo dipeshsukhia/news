@@ -1,14 +1,26 @@
 import { createContext, useContext, useEffect, useState } from "react";
+import type { Dispatch, PropsWithChildren, SetStateAction } from "react";
 import axios from "axios";
+import type { ArchiveIndex } from "../types/news";
 
 export const DATA_BASE_URL =
-  process.env.REACT_APP_DATA_BASE_URL || "https://dipeshsukhia.github.io/news/data/";
+  import.meta.env.VITE_DATA_BASE_URL || "https://dipeshsukhia.github.io/news/data/";
 
-const ArchiveContext = createContext();
+interface ArchiveContextValue {
+  index: ArchiveIndex | null;
+  indexLoading: boolean;
+  indexError: string;
+  year: string;
+  month: string;
+  setYear: Dispatch<SetStateAction<string>>;
+  setMonth: Dispatch<SetStateAction<string>>;
+}
+
+const ArchiveContext = createContext<ArchiveContextValue | null>(null);
 const INDEX_REFRESH_MS = 15 * 60 * 1000;
 
-export const ArchiveProvider = ({ children }) => {
-  const [index, setIndex] = useState(null);
+export const ArchiveProvider = ({ children }: PropsWithChildren) => {
+  const [index, setIndex] = useState<ArchiveIndex | null>(null);
   const [indexLoading, setIndexLoading] = useState(true);
   const [indexError, setIndexError] = useState("");
   const [year, setYear] = useState("");
@@ -16,12 +28,12 @@ export const ArchiveProvider = ({ children }) => {
 
   useEffect(() => {
     let active = true;
-    let currentController = null;
+    let currentController: AbortController | null = null;
     const refreshIndex = () => {
       if (currentController) return;
       const controller = new AbortController();
       currentController = controller;
-      axios.get(`${DATA_BASE_URL}archive/index.json?t=${Date.now()}`, { signal: controller.signal })
+      axios.get<ArchiveIndex>(`${DATA_BASE_URL}archive/index.json?t=${Date.now()}`, { signal: controller.signal })
         .then(({ data }) => {
           if (!active) return;
           setIndex((previous) => JSON.stringify(previous) === JSON.stringify(data) ? previous : data);
@@ -58,4 +70,8 @@ export const ArchiveProvider = ({ children }) => {
   );
 };
 
-export const useArchive = () => useContext(ArchiveContext);
+export const useArchive = () => {
+  const context = useContext(ArchiveContext);
+  if (!context) throw new Error("useArchive must be used inside ArchiveProvider");
+  return context;
+};

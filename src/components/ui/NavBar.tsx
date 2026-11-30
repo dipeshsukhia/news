@@ -1,16 +1,16 @@
-import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Form from "react-bootstrap/Form";
 import Container from "react-bootstrap/Container";
 import Nav from "react-bootstrap/Nav";
 import Navbar from "react-bootstrap/Navbar";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation } from "react-router";
 import categories from "../../data/categories.json";
 import { useCountry } from "../../context/CountryProvider";
 import { useArchive } from "../../context/ArchiveProvider";
 import { availableArchiveDates } from "../../data/archiveDates";
 
-const titleCase = (value) => value.charAt(0).toUpperCase() + value.slice(1);
-const monthName = (value) => new Date(2000, Number(value) - 1, 1).toLocaleString("en", { month: "long" });
+const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+const monthName = (value: string) => new Date(2000, Number(value) - 1, 1).toLocaleString("en", { month: "long" });
 
 const NavBar = () => {
   const { country, setcountry, countries } = useCountry();
@@ -22,8 +22,8 @@ const NavBar = () => {
   const dates = availableArchiveDates(availableMonths);
   const years = [...new Set(dates.map((date) => date.slice(0, 4)))];
   const monthsInYear = dates.filter((date) => date.startsWith(`${year}-`));
-  const navbarToggle = useRef();
-  const toolbar = useRef();
+  const navbarToggle = useRef<HTMLButtonElement>(null);
+  const toolbar = useRef<HTMLDivElement>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
   useLayoutEffect(() => {
@@ -38,16 +38,16 @@ const NavBar = () => {
       setYear(feedDates[0].slice(0, 4));
       setMonth(feedDates[0].slice(5));
     } else if (!feedDates.includes(`${year}-${month}`)) {
-      setMonth(feedDates.find((date) => date.startsWith(`${year}-`)).slice(5));
+      setMonth(feedDates.find((date) => date.startsWith(`${year}-`))?.slice(5) || "");
     }
   }, [feed, index, year, month, setYear, setMonth]); // Feed change must select a valid archive period.
 
   useEffect(() => {
     if (!filtersOpen) return;
-    const closeOnOutsideClick = (event) => {
-      if (!toolbar.current?.contains(event.target)) setFiltersOpen(false);
+    const closeOnOutsideClick = (event: PointerEvent) => {
+      if (!toolbar.current?.contains(event.target as Node)) setFiltersOpen(false);
     };
-    const closeOnEscape = (event) => {
+    const closeOnEscape = (event: KeyboardEvent) => {
       if (event.key === "Escape") setFiltersOpen(false);
     };
     document.addEventListener("pointerdown", closeOnOutsideClick);
@@ -65,7 +65,7 @@ const NavBar = () => {
     }
   };
 
-  const selectYear = (selectedYear) => {
+  const selectYear = (selectedYear: string) => {
     setYear(selectedYear);
     setMonth(selectedYear ? dates.find((date) => date.startsWith(`${selectedYear}-`))?.slice(5) || "" : "");
   };
@@ -75,7 +75,7 @@ const NavBar = () => {
       <Navbar expand="xl" bg="dark" data-bs-theme="dark" className="site-navbar">
         <Container className="site-shell">
           <NavLink className="navbar-brand site-brand" to="/" onClick={collapseNavBar}>
-            {process.env.REACT_APP_NAME || "Top News"}<span aria-hidden="true">.</span>
+            {import.meta.env.VITE_APP_NAME || "Top News"}<span aria-hidden="true">.</span>
           </NavLink>
           <Navbar.Toggle ref={navbarToggle} aria-controls="category-navigation" aria-label="Toggle categories" />
           <Navbar.Collapse id="category-navigation">

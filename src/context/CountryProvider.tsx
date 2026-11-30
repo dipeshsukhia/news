@@ -1,9 +1,16 @@
 import { createContext, useState, useEffect, useContext } from "react";
+import type { Dispatch, PropsWithChildren, SetStateAction } from "react";
 import countries from "../data/countries.json";
 
-export const CountryContext = createContext();
+interface CountryContextValue {
+  country: string;
+  setcountry: Dispatch<SetStateAction<string>>;
+  countries: string[];
+}
 
-export const CountryProvider = (props) => {
+export const CountryContext = createContext<CountryContextValue | null>(null);
+
+export const CountryProvider = ({ children }: PropsWithChildren) => {
   const [country, setcountry] = useState(() => {
     const storedCountry = localStorage.getItem("country");
     return storedCountry ? storedCountry : "in";
@@ -15,11 +22,13 @@ export const CountryProvider = (props) => {
 
   return (
     <CountryContext.Provider value={{ country, setcountry, countries }}>
-      {props.children}
+      {children}
     </CountryContext.Provider>
   );
 };
 
 export const useCountry = () => {
-  return useContext(CountryContext);
+  const context = useContext(CountryContext);
+  if (!context) throw new Error("useCountry must be used inside CountryProvider");
+  return context;
 };

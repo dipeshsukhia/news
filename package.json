@@ -2,44 +2,40 @@
   "name": "newsapp",
   "version": "0.1.0",
   "private": true,
-  "dependencies": {
-    "@testing-library/jest-dom": "^5.17.0",
-    "@testing-library/react": "^13.4.0",
-    "@testing-library/user-event": "^13.5.0",
-    "axios": "^1.4.0",
-    "bootstrap": "^5.3.1",
-    "react": "^18.2.0",
-    "react-bootstrap": "^2.8.0",
-    "react-dom": "^18.2.0",
-    "react-infinite-scroll-component": "^6.1.0",
-    "react-router-dom": "^6.15.0",
-    "react-scripts": "5.0.1",
-    "react-top-loading-bar": "^2.3.1",
-    "web-vitals": "^2.1.4"
+  "engines": {
+    "node": ">=26"
   },
   "scripts": {
-    "start": "react-scripts start",
-    "build": "rm -rf build && react-scripts build && mkdir -p docs && find docs -mindepth 1 -maxdepth 1 ! -name data -exec rm -rf {} + && cp -R build/. docs/ && node scripts/generate-seo-pages.js",
-    "test": "react-scripts test",
-    "eject": "react-scripts eject"
+    "start": "vite",
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "build": "npm run typecheck && vite build && mkdir -p docs && find docs -mindepth 1 -maxdepth 1 ! -name data -exec rm -rf {} + && cp -R build/. docs/ && node scripts/generate-seo-pages.js",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "preview": "vite preview"
   },
-  "homepage": "https://dipeshsukhia.github.io/news/",
-  "eslintConfig": {
-    "extends": [
-      "react-app",
-      "react-app/jest"
-    ]
+  "dependencies": {
+    "axios": "1.21.1",
+    "bootstrap": "5.3.9",
+    "react": "19.3.1",
+    "react-bootstrap": "2.10.10",
+    "react-dom": "19.3.1",
+    "react-infinite-scroll-component": "7.2.1",
+    "react-router": "8.5.3",
+    "react-top-loading-bar": "3.0.2"
   },
-  "browserslist": {
-    "production": [
-      ">0.2%",
-      "not dead",
-      "not op_mini all"
-    ],
-    "development": [
-      "last 1 chrome version",
-      "last 1 firefox version",
-      "last 1 safari version"
-    ]
+  "devDependencies": {
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/jest-dom": "8.0.0",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.13",
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.0",
+    "happy-dom": "21.0.4",
+    "typescript": "7.0.2",
+    "vite": "8.4.0",
+    "vitest": "5.1.2"
   }
 }

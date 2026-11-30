@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { useLocation } from "react-router-dom";
+import { useLocation } from "react-router";
 import { useCountry } from "../../context/CountryProvider";
 import categories from "../../data/categories.json";
 
@@ -26,8 +26,8 @@ const RouteSeo = () => {
   useEffect(() => {
     document.title = title;
 
-    const setMeta = (attribute, key, content) => {
-      let element = document.head.querySelector(`meta[${attribute}="${key}"]`);
+    const setMeta = (attribute: string, key: string, content: string) => {
+      let element = document.head.querySelector<HTMLMetaElement>(`meta[${attribute}="${key}"]`);
       if (!element) {
         element = document.createElement("meta");
         element.setAttribute(attribute, key);
@@ -44,7 +44,7 @@ const RouteSeo = () => {
     setMeta("name", "twitter:title", title);
     setMeta("name", "twitter:description", description);
 
-    let canonical = document.head.querySelector('link[rel="canonical"]');
+    let canonical = document.head.querySelector<HTMLLinkElement>('link[rel="canonical"]');
     if (!canonical) {
       canonical = document.createElement("link");
       canonical.rel = "canonical";
@@ -52,7 +52,7 @@ const RouteSeo = () => {
     }
     canonical.href = canonicalUrl;
 
-    let schema = document.head.querySelector("script[data-route-seo]");
+    let schema = document.head.querySelector<HTMLScriptElement>("script[data-route-seo]");
     if (!schema) {
       schema = document.createElement("script");
       schema.type = "application/ld+json";

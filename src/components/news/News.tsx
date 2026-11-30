@@ -1,23 +1,23 @@
-import React, { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Row from "react-bootstrap/Row";
 import Alert from "react-bootstrap/Alert";
 import Button from "react-bootstrap/Button";
 import axios from "axios";
 import Article from "./Article";
 import Loader from "../ui/Loader";
-import PropTypes from "prop-types";
 import InfiniteScroll from "react-infinite-scroll-component";
 import { useLoadProgress } from "../../context/LoadProgressProvider";
 import { useCountry } from "../../context/CountryProvider";
 import { DATA_BASE_URL, useArchive } from "../../context/ArchiveProvider";
 import { loadArchivePage } from "../../data/loadArchivePage";
+import type { NewsArticle, NewsPayload } from "../../types/news";
 
-const News = ({ category }) => {
-  const [articles, setArticles] = useState([]);
+const News = ({ category = null }: { category?: string | null }) => {
+  const [articles, setArticles] = useState<NewsArticle[]>([]);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(true);
   const [page, setPage] = useState(0);
-  const nextPage = useRef(() => {});
+  const nextPage = useRef<(page: number) => void>(() => {});
   const { country } = useCountry();
   const { index, indexLoading, indexError, year, month, setYear, setMonth } = useArchive();
   const { setLoadProgress } = useLoadProgress();
@@ -35,7 +35,7 @@ const News = ({ category }) => {
     : "";
 
   useEffect(() => {
-    const controllers = [];
+    const controllers: AbortController[] = [];
     let active = true;
     let inFlight = false;
     setArticles([]);
@@ -60,18 +60,18 @@ const News = ({ category }) => {
       return () => { active = false; };
     }
 
-    const fetchPage = async (number) => {
+    const fetchPage = async (number: number) => {
       if (inFlight) return;
       inFlight = true;
       const controller = new AbortController();
       controllers.push(controller);
       const url = isArchive
-        ? `${DATA_BASE_URL}archive/${feed}/${archiveMonth}/${number}.json.gz?v=${archiveMeta.count}`
+        ? `${DATA_BASE_URL}archive/${feed}/${archiveMonth}/${number}.json.gz?v=${archiveMeta?.count ?? 0}`
         : `${DATA_BASE_URL}${liveFile}`;
       try {
-        const data = isArchive
+        const data: NewsPayload = isArchive
           ? await loadArchivePage(url, controller.signal)
-          : (await axios.get(url, { signal: controller.signal })).data;
+          : (await axios.get<NewsPayload>(url, { signal: controller.signal })).data;
         if (!active) return;
         const fetched = Array.isArray(data.articles) ? data.articles : [];
         setArticles((previous) => {
@@ -86,8 +86,8 @@ const News = ({ category }) => {
         setPage(number);
         setLoadProgress(100);
       } catch (requestError) {
-        if (active && requestError.code !== "ERR_CANCELED") {
-          setError(requestError.message);
+        if (active && !controller.signal.aborted) {
+          setError(requestError instanceof Error ? requestError.message : "Unknown error");
           setLoadProgress(100);
         }
       } finally {
@@ -141,8 +141,5 @@ const News = ({ category }) => {
     </>
   );
 };
-
-News.defaultProps = { category: null };
-News.propTypes = { category: PropTypes.string };
 
 export default News;

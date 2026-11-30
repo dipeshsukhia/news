@@ -1,13 +1,13 @@
-import React from "react";
+import type { PropsWithChildren } from "react";
 import Container from "react-bootstrap/Container";
-import { Link } from "react-router-dom";
+import { Link } from "react-router";
 import ScrollButton from "./ScrollButton";
 import NavBar from "./NavBar";
 import { LoadProgressProvider } from "../../context/LoadProgressProvider";
 import { CountryProvider } from "../../context/CountryProvider";
 import { ArchiveProvider } from "../../context/ArchiveProvider";
 
-const Layout = (props) => {
+const Layout = ({ children }: PropsWithChildren) => {
   return (
     <LoadProgressProvider>
       <CountryProvider>
@@ -16,7 +16,7 @@ const Layout = (props) => {
             <NavBar />
             <main className="site-main">
               <Container className="site-shell">
-                {props.children}
+                {children}
               </Container>
             </main>
             <ScrollButton />

@@ -1,25 +1,25 @@
-import React from "react";
 import Col from "react-bootstrap/Col";
 import Card from "react-bootstrap/Card";
 import Badge from "react-bootstrap/Badge";
 import noImage from "../../assets/no-image.png";
 import Button from "react-bootstrap/Button";
+import type { NewsArticle } from "../../types/news";
 
-const Article = (props) => {
+const Article = ({ article }: { article: NewsArticle }) => {
   let { title, description, urlToImage, url, author, publishedAt, source } =
-    props.article;
+    article;
   return (
     <Col md={6} sm={12} lg={6} xl={4}>
       <Card className="article-card">
         <div className="d-flex justify-content-end position-absolute end-0">
           <Badge bg="danger" pill>
-            {source.name}
+            {source?.name || "Unknown"}
           </Badge>
         </div>
         <Card.Img
           variant="top"
           loading="lazy"
-          alt={source.name}
+          alt={source?.name || "News image"}
           src={urlToImage ? urlToImage : noImage}
         />
         <Card.Body>
@@ -30,10 +30,10 @@ const Article = (props) => {
               <b>Author :</b> {author ? author : "Anonymous"}
             </div>
             <div>
-              <b>Date :</b> {new Date(publishedAt).toGMTString()}
+              <b>Date :</b> {new Date(publishedAt).toUTCString()}
             </div>
           </Card.Text>
-          <Button href={url} target="_blank" variant="dark" size="sm">
+          <Button href={url || undefined} target="_blank" variant="dark" size="sm">
             Read More &#8594;
           </Button>
         </Card.Body>

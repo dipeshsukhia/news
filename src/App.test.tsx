@@ -1,25 +1,34 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router-dom";
-import axios from "axios";
-import { loadArchivePage } from "./data/loadArchivePage";
+import { MemoryRouter } from "react-router";
+import { beforeEach, expect, test, vi } from "vitest";
 import App from "./App";
+import type { ArchiveIndex } from "./types/news";
 
-jest.mock("axios", () => ({ get: jest.fn() }));
-jest.mock("./data/loadArchivePage", () => ({ loadArchivePage: jest.fn() }));
+const { mockGet, mockLoadArchivePage } = vi.hoisted(() => ({
+  mockGet: vi.fn(),
+  mockLoadArchivePage: vi.fn(),
+}));
 
-const news = (title) => ({
-  title, url: `https://example.com/${title}`, publishedAt: "2026-11-28T10:00:00Z",
+vi.mock("axios", () => ({ default: { get: mockGet } }));
+vi.mock("./data/loadArchivePage", () => ({ loadArchivePage: mockLoadArchivePage }));
+
+const news = (title: string) => ({
+  title,
+  url: `https://example.com/${title}`,
+  publishedAt: "2026-11-28T10:00:00Z",
   source: { name: "Example" },
 });
 
-let archiveIndexPayload;
+let archiveIndexPayload: ArchiveIndex;
+const selectValues = (label: string) =>
+  Array.from((screen.getByLabelText(label) as HTMLSelectElement).options).map((option) => option.value);
 
 beforeEach(() => {
-  window.scrollTo = jest.fn();
+  window.scrollTo = vi.fn();
   localStorage.clear();
-  axios.get.mockClear();
-  loadArchivePage.mockClear();
+  mockGet.mockClear();
+  mockLoadArchivePage.mockClear();
   archiveIndexPayload = { pageSize: 50, feeds: {
     global: { months: {
       "2023-07": { count: 1, pages: 1 },
@@ -32,49 +41,50 @@ beforeEach(() => {
     "in-sports": { months: { "2024-08": { count: 1, pages: 1 }, "2024-07": { count: 1, pages: 1 } } },
     "us-sports": { months: { "2025-12": { count: 1, pages: 1 } } },
   } };
-  loadArchivePage.mockImplementation((url) => {
+  mockLoadArchivePage.mockImplementation((url: string) => {
     if (url.includes("archive/global/")) return Promise.resolve({ articles: [news("Archived global")] });
     if (url.includes("archive/us-sports/")) return Promise.resolve({ articles: [news("Archived US sports")] });
     if (url.includes("archive/in-sports/")) return Promise.resolve({ articles: [news("Archived India sports")] });
     if (url.includes("archive/us-general/")) return Promise.resolve({ articles: [news("Archived US")] });
     return Promise.resolve({ articles: [news("Archived India")] });
   });
-  axios.get.mockImplementation((url) => {
-    if (url.includes("archive/index.json")) {
-      return Promise.resolve({ data: archiveIndexPayload });
-    }
+  mockGet.mockImplementation((url: string) => {
+    if (url.includes("archive/index.json")) return Promise.resolve({ data: archiveIndexPayload });
     return Promise.resolve({ data: { articles: [news("Latest news")] } });
   });
 });
 
 test("switches global home from latest to a selected archive month", async () => {
+  const user = userEvent.setup();
   render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
   expect(await screen.findByText("Latest news")).toBeInTheDocument();
   await waitFor(() => expect(screen.getByLabelText("News year")).not.toBeDisabled());
-  expect(axios.get.mock.calls.filter(([url]) => url.includes("everything-en-news.json"))).toHaveLength(1);
-  act(() => userEvent.selectOptions(screen.getByLabelText("News year"), "2026"));
+  expect(mockGet.mock.calls.filter((call: unknown[]) => String(call[0]).includes("everything-en-news.json"))).toHaveLength(1);
+  await user.selectOptions(screen.getByLabelText("News year"), "2026");
   expect(await screen.findByText("Archived global")).toBeInTheDocument();
   expect(screen.queryByLabelText("News country")).not.toBeInTheDocument();
 });
 
 test("loads the selected country archive on a category page", async () => {
+  const user = userEvent.setup();
   render(<MemoryRouter initialEntries={["/general"]}><App /></MemoryRouter>);
   await waitFor(() => expect(screen.getByLabelText("News year")).not.toBeDisabled());
-  act(() => userEvent.selectOptions(screen.getByLabelText("News year"), "2026"));
+  await user.selectOptions(screen.getByLabelText("News year"), "2026");
   expect(await screen.findByText("Archived India")).toBeInTheDocument();
-  act(() => userEvent.selectOptions(screen.getByLabelText("News country"), "us"));
+  await user.selectOptions(screen.getByLabelText("News country"), "us");
   expect(await screen.findByText("Archived US")).toBeInTheDocument();
 });
 
 test("offers only available dates and adjusts the period when country changes", async () => {
+  const user = userEvent.setup();
   render(<MemoryRouter initialEntries={["/sports"]}><App /></MemoryRouter>);
   await waitFor(() => expect(screen.getByLabelText("News year")).not.toBeDisabled());
   const yearSelect = screen.getByLabelText("News year");
-  expect(Array.from(yearSelect.options).map((option) => option.value)).toEqual(["", "2024"]);
-  act(() => userEvent.selectOptions(screen.getByLabelText("News country"), "us"));
-  act(() => userEvent.selectOptions(yearSelect, "2025"));
+  expect(selectValues("News year")).toEqual(["", "2024"]);
+  await user.selectOptions(screen.getByLabelText("News country"), "us");
+  await user.selectOptions(yearSelect, "2025");
   expect(await screen.findByText("Archived US sports")).toBeInTheDocument();
-  act(() => userEvent.selectOptions(screen.getByLabelText("News country"), "in"));
+  await user.selectOptions(screen.getByLabelText("News country"), "in");
   expect(await screen.findByText("Archived India sports")).toBeInTheDocument();
   expect(yearSelect).toHaveValue("2024");
   expect(screen.getByLabelText("News month")).toHaveValue("08");
@@ -82,12 +92,13 @@ test("offers only available dates and adjusts the period when country changes", 
 });
 
 test("starts at October 2023 and picks up newly published months", async () => {
+  const user = userEvent.setup();
   render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
   await waitFor(() => expect(screen.getByLabelText("News year")).not.toBeDisabled());
   const yearSelect = screen.getByLabelText("News year");
-  expect(Array.from(yearSelect.options).map((option) => option.value)).toEqual(["", "2026", "2023"]);
-  act(() => userEvent.selectOptions(yearSelect, "2023"));
-  expect(Array.from(screen.getByLabelText("News month").options).map((option) => option.value)).toEqual(["10"]);
+  expect(selectValues("News year")).toEqual(["", "2026", "2023"]);
+  await user.selectOptions(yearSelect, "2023");
+  expect(selectValues("News month")).toEqual(["10"]);
   archiveIndexPayload = {
     ...archiveIndexPayload,
     feeds: {
@@ -96,24 +107,25 @@ test("starts at October 2023 and picks up newly published months", async () => {
     },
   };
   act(() => window.dispatchEvent(new Event("focus")));
-  await waitFor(() => expect(Array.from(yearSelect.options).map((option) => option.value)).toContain("2027"));
-  act(() => userEvent.selectOptions(yearSelect, "2027"));
+  await waitFor(() => expect(selectValues("News year")).toContain("2027"));
+  await user.selectOptions(yearSelect, "2027");
   expect(screen.getByLabelText("News month")).toHaveValue("01");
-  await waitFor(() => expect(loadArchivePage.mock.calls.some(([url]) => url.includes("archive/global/2027-01/1.json.gz"))).toBe(true));
+  await waitFor(() => expect(mockLoadArchivePage.mock.calls.some((call: unknown[]) => String(call[0]).includes("archive/global/2027-01/1.json.gz"))).toBe(true));
 });
 
 test("keeps the compact filter panel closed until opened", async () => {
+  const user = userEvent.setup();
   render(<MemoryRouter initialEntries={["/sports"]}><App /></MemoryRouter>);
   await waitFor(() => expect(screen.getByLabelText("News year")).not.toBeDisabled());
   const toggle = screen.getByRole("button", { name: /India · Latest/ });
   const controls = screen.getByRole("form", { name: "Filter news archive" });
   expect(toggle).toHaveAttribute("aria-expanded", "false");
   expect(controls).not.toHaveClass("is-open");
-  act(() => userEvent.click(toggle));
+  await user.click(toggle);
   expect(toggle).toHaveAttribute("aria-expanded", "true");
   expect(controls).toHaveClass("is-open");
-  act(() => userEvent.selectOptions(screen.getByLabelText("News year"), "2024"));
-  act(() => userEvent.selectOptions(screen.getByLabelText("News month"), "07"));
+  await user.selectOptions(screen.getByLabelText("News year"), "2024");
+  await user.selectOptions(screen.getByLabelText("News month"), "07");
   expect(await screen.findByText("Archived India sports")).toBeInTheDocument();
   expect(toggle).toHaveAttribute("aria-expanded", "false");
   expect(controls).not.toHaveClass("is-open");

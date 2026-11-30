@@ -13,6 +13,7 @@ import sys
 from datetime import datetime, timedelta, timezone
 
 import requests
+from news_archive import feed_for_filename, update_archive
 
 if len(sys.argv) != 2:
     print("Usage: python fetch_news.py api_key")
@@ -227,6 +228,14 @@ def merge_and_save(file_path, api_payload=None):
         if isinstance(fetched, list):
             new_articles = fetched
 
+    # Archive the complete incoming batch and the live cache before retention
+    # can remove older stories. This is idempotent across scheduled runs.
+    feed = feed_for_filename(os.path.basename(file_path))
+    if feed:
+        archived = update_archive(feed, existing_articles + new_articles)
+        if archived:
+            print(f"Archived {archived} new stories for {feed}")
+
     merged_articles = select_articles_for_storage(existing_articles, new_articles)
 
     if not merged_articles:
@@ -250,7 +259,11 @@ def merge_and_save(file_path, api_payload=None):
 
 def fetch_json(url, params):
     """Perform one NewsAPI request and return parsed JSON or None."""
-    response = requests.get(url, params=params, timeout=30)
+    try:
+        response = requests.get(url, params=params, timeout=30)
+    except requests.RequestException as error:
+        print(f"Request failed for {url} with params {params}: {error}")
+        return None
 
     if response.status_code != 200:
         print(f"Request failed ({response.status_code}) for {url} with params {params}")

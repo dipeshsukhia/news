@@ -5,11 +5,13 @@ import ScrollButton from "./ScrollButton";
 import NavBar from "./NavBar";
 import { LoadProgressProvider } from "../../context/LoadProgressProvider";
 import { CountryProvider } from "../../context/CountryProvider";
+import { ArchiveProvider } from "../../context/ArchiveProvider";
 
 const Layout = (props) => {
   return (
     <LoadProgressProvider>
       <CountryProvider>
+        <ArchiveProvider>
         <NavBar />
         <Container fluid className="mb-5">
           {props.children}
@@ -26,6 +28,7 @@ const Layout = (props) => {
           </Link>
           <span className="d-none d-sm-block">&nbsp;All Rights Reserved.</span>
         </footer>
+        </ArchiveProvider>
       </CountryProvider>
     </LoadProgressProvider>
   );

@@ -1,5 +1,20 @@
 # [news Preview](https://dipeshsukhia.github.io/news/)
 
+## News archive
+
+The top menu defaults to the existing live news files. Selecting a year and
+month loads 50-story archive pages for the global home feed or the selected
+India/US category. The scheduled fetch job runs every six hours, archives
+incoming stories and the current live cache before rolling retention, then
+commits both kinds of data. Archive pages are gzip compressed; the browser
+downloads and decompresses only the selected pages.
+
+To rebuild the archive from Git history, use a full clone and run
+`python3 py-script/news_archive.py`. The backfill reads historical feed
+versions and writes `docs/data/archive/`; routine fetches update that archive
+without reading Git history. Run `python3 -m unittest py-script/test_news_archive.py`
+to check its deduplication and paging behavior.
+
 # Getting Started with Create React App
 
 This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).

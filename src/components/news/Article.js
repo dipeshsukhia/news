@@ -18,13 +18,14 @@ const Article = (props) => {
         </div>
         <Card.Img
           variant="top"
+          loading="lazy"
           alt={source.name}
           src={urlToImage ? urlToImage : noImage}
         />
         <Card.Body>
           <Card.Title>{title ? title : ""}</Card.Title>
           <Card.Text>{description ? description : ""}</Card.Text>
-          <Card.Text className="text-muted small">
+          <Card.Text as="div" className="text-muted small">
             <div>
               <b>Author :</b> {author ? author : "Anonymous"}
             </div>

@@ -71,68 +71,66 @@ body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 1.5rem;
-  padding-top: 0.85rem;
-  padding-bottom: 0.85rem;
+  gap: 1rem;
+  min-height: 54px;
+  padding-top: 0.35rem;
+  padding-bottom: 0.35rem;
 }
 
 .toolbar-title {
-  display: flex;
-  flex-direction: column;
-  min-width: 185px;
+  min-width: 115px;
+  white-space: nowrap;
 }
 
 .toolbar-kicker {
   color: var(--news-accent);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 800;
-  letter-spacing: 0.12em;
-}
-
-.toolbar-description {
-  color: var(--news-muted);
-  font-size: 0.86rem;
-}
-
-.archive-controls {
-  display: flex;
-  align-items: flex-end;
-  justify-content: flex-end;
-  flex-wrap: wrap;
-  gap: 0.7rem;
-}
-
-.filter-field {
-  min-width: 120px;
-}
-
-.filter-field-country {
-  min-width: 160px;
-}
-
-.filter-field-month {
-  min-width: 158px;
-}
-
-.filter-field .form-label {
-  display: block;
-  margin-bottom: 0.25rem;
-  color: #657386;
-  font-size: 0.7rem;
-  font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
 
+.archive-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.65rem;
+}
+
+.filter-field {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.filter-field .form-label {
+  margin: 0;
+  color: #657386;
+  font-size: 0.66rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
 .filter-field .form-select {
-  height: 38px;
+  width: auto;
+  min-width: 105px;
+  height: 34px;
   border-color: #cfd8e3;
-  border-radius: 0.5rem;
+  border-radius: 0.4rem;
   background-color: #fff;
   color: var(--news-ink);
-  font-size: 0.88rem;
+  font-size: 0.82rem;
   font-weight: 600;
   box-shadow: none;
+}
+
+.filter-field-country .form-select {
+  min-width: 145px;
+}
+
+.filter-field-month .form-select {
+  min-width: 145px;
 }
 
 .filter-field .form-select:focus {
@@ -141,8 +139,8 @@ body {
 }
 
 .latest-link {
-  height: 38px;
-  padding: 0 0.65rem;
+  height: 34px;
+  padding: 0 0.35rem;
   border: 0;
   background: transparent;
   color: var(--news-accent);
@@ -153,6 +151,10 @@ body {
 
 .latest-link:hover {
   text-decoration: underline;
+}
+
+.filter-toggle {
+  display: none;
 }
 
 .site-main {
@@ -300,33 +302,75 @@ body {
   text-decoration: none;
 }
 
-@media (max-width: 991px) {
+@media (max-width: 900px) {
   .toolbar-inner {
-    align-items: flex-start;
-    flex-direction: column;
-    gap: 0.8rem;
+    position: relative;
+    min-height: 50px;
   }
 
   .archive-controls {
-    justify-content: flex-start;
+    display: none;
+    position: absolute;
+    top: calc(100% + 5px);
+    right: 12px;
+    left: 12px;
+    z-index: 2;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
+    padding: 1rem;
+    border: 1px solid var(--news-border);
+    border-radius: 0.7rem;
+    background: #fff;
+    box-shadow: 0 16px 40px rgb(23 33 46 / 15%);
+  }
+
+  .archive-controls.is-open {
+    display: flex;
+  }
+
+  .filter-field {
+    display: grid;
+    grid-template-columns: 74px minmax(0, 1fr);
+  }
+
+  .filter-field .form-select {
+    width: 100%;
+  }
+
+  .archive-controls .latest-link {
+    align-self: flex-start;
+  }
+
+  .filter-toggle {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    max-width: 65%;
+    min-height: 34px;
+    padding: 0.25rem 0.7rem;
+    border: 1px solid var(--news-border);
+    border-radius: 0.45rem;
+    background: #fff;
+    color: var(--news-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+  }
+
+  .filter-toggle span:first-child {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .filter-toggle-chevron {
+    color: var(--news-muted);
+    font-size: 1.2rem;
+    line-height: 0.7;
   }
 }
 
 @media (max-width: 575px) {
-  .archive-controls {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    width: 100%;
-  }
-
-  .filter-field {
-    min-width: 0 !important;
-  }
-
-  .archive-controls .latest-link {
-    justify-self: start;
-  }
-
   .news-heading {
     align-items: flex-start;
     flex-direction: column;

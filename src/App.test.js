@@ -101,3 +101,20 @@ test("starts at October 2023 and picks up newly published months", async () => {
   expect(screen.getByLabelText("News month")).toHaveValue("01");
   await waitFor(() => expect(loadArchivePage.mock.calls.some(([url]) => url.includes("archive/global/2027-01/1.json.gz"))).toBe(true));
 });
+
+test("keeps the compact filter panel closed until opened", async () => {
+  render(<MemoryRouter initialEntries={["/sports"]}><App /></MemoryRouter>);
+  await waitFor(() => expect(screen.getByLabelText("News year")).not.toBeDisabled());
+  const toggle = screen.getByRole("button", { name: /India · Latest/ });
+  const controls = screen.getByRole("form", { name: "Filter news archive" });
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(controls).not.toHaveClass("is-open");
+  act(() => userEvent.click(toggle));
+  expect(toggle).toHaveAttribute("aria-expanded", "true");
+  expect(controls).toHaveClass("is-open");
+  act(() => userEvent.selectOptions(screen.getByLabelText("News year"), "2024"));
+  act(() => userEvent.selectOptions(screen.getByLabelText("News month"), "07"));
+  expect(await screen.findByText("Archived India sports")).toBeInTheDocument();
+  expect(toggle).toHaveAttribute("aria-expanded", "false");
+  expect(controls).not.toHaveClass("is-open");
+});

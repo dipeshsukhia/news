@@ -10,7 +10,8 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "npm run typecheck && vite build && mkdir -p docs && find docs -mindepth 1 -maxdepth 1 ! -name data -exec rm -rf {} + && cp -R build/. docs/ && node scripts/generate-seo-pages.js",
-    "test": "vitest run",
+    "test": "vitest run && jest --runInBand",
+    "test:jest": "jest --runInBand",
     "test:watch": "vitest",
     "preview": "vite preview"
   },
@@ -25,15 +26,20 @@
     "react-top-loading-bar": "3.0.2"
   },
   "devDependencies": {
+    "@swc/core": "1.16.22",
+    "@swc/jest": "0.2.39",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
     "@testing-library/user-event": "14.6.13",
+    "@types/jest": "30.0.0",
     "@types/node": "26.6.11",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "happy-dom": "21.0.4",
+    "jest": "30.5.2",
+    "jest-environment-jsdom": "30.5.2",
     "typescript": "7.0.2",
     "vite": "8.4.0",
     "vitest": "5.1.2"

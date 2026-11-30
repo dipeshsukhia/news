@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-Vite serves the app at `http://localhost:5173/news/`. The `/news/` base path matches GitHub Pages. Run `npm run typecheck` and `npm test` to check the frontend. `npm run build` writes the production app to `docs/`, preserving `docs/data/` and regenerating the static category pages. GitHub Pages publishes from `docs/` on `main`.
+Vite serves the app at `http://localhost:5173/news/`. The `/news/` base path matches GitHub Pages. Run `npm run typecheck` and `npm test` to check the frontend. `npm test` runs the Vite integration tests and the Jest React component tests; `npm run test:jest` runs only Jest. `npm run build` writes the production app to `docs/`, preserving `docs/data/` and regenerating the static category pages. GitHub Pages publishes from `docs/` on `main`.
 
 ## News archive
 

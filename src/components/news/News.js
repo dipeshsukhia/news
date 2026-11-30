@@ -23,7 +23,7 @@ const News = ({ category }) => {
   const { setLoadProgress } = useLoadProgress();
   const isArchive = Boolean(year && month);
   const archiveIndexLoading = isArchive && indexLoading;
-  const archiveIndexError = isArchive ? indexError : "";
+  const archiveIndexError = isArchive && !index ? indexError : "";
   const feed = category ? `${country}-${category}` : "global";
   const archiveMonth = `${year}-${month}`;
   const archiveMeta = index?.feeds?.[feed]?.months?.[archiveMonth];

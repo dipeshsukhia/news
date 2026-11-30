@@ -13,9 +13,25 @@ const news = (title) => ({
   source: { name: "Example" },
 });
 
+let archiveIndexPayload;
+
 beforeEach(() => {
   window.scrollTo = jest.fn();
   localStorage.clear();
+  axios.get.mockClear();
+  loadArchivePage.mockClear();
+  archiveIndexPayload = { pageSize: 50, feeds: {
+    global: { months: {
+      "2023-07": { count: 1, pages: 1 },
+      "2023-10": { count: 1, pages: 1 },
+      "2024-05": { count: 0, pages: 0 },
+      "2026-11": { count: 1, pages: 1 },
+    } },
+    "in-general": { months: { "2026-11": { count: 1, pages: 1 } } },
+    "us-general": { months: { "2026-11": { count: 1, pages: 1 } } },
+    "in-sports": { months: { "2024-08": { count: 1, pages: 1 }, "2024-07": { count: 1, pages: 1 } } },
+    "us-sports": { months: { "2025-12": { count: 1, pages: 1 } } },
+  } };
   loadArchivePage.mockImplementation((url) => {
     if (url.includes("archive/global/")) return Promise.resolve({ articles: [news("Archived global")] });
     if (url.includes("archive/us-sports/")) return Promise.resolve({ articles: [news("Archived US sports")] });
@@ -25,13 +41,7 @@ beforeEach(() => {
   });
   axios.get.mockImplementation((url) => {
     if (url.includes("archive/index.json")) {
-      return Promise.resolve({ data: { pageSize: 50, feeds: {
-        global: { months: { "2026-11": { count: 1, pages: 1 } } },
-        "in-general": { months: { "2026-11": { count: 1, pages: 1 } } },
-        "us-general": { months: { "2026-11": { count: 1, pages: 1 } } },
-        "in-sports": { months: { "2024-08": { count: 1, pages: 1 }, "2024-07": { count: 1, pages: 1 } } },
-        "us-sports": { months: { "2025-12": { count: 1, pages: 1 } } },
-      } } });
+      return Promise.resolve({ data: archiveIndexPayload });
     }
     return Promise.resolve({ data: { articles: [news("Latest news")] } });
   });
@@ -69,4 +79,25 @@ test("offers only available dates and adjusts the period when country changes", 
   expect(yearSelect).toHaveValue("2024");
   expect(screen.getByLabelText("News month")).toHaveValue("08");
   expect(screen.queryByText(/no news/i)).not.toBeInTheDocument();
+});
+
+test("starts at October 2023 and picks up newly published months", async () => {
+  render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
+  await waitFor(() => expect(screen.getByLabelText("News year")).not.toBeDisabled());
+  const yearSelect = screen.getByLabelText("News year");
+  expect(Array.from(yearSelect.options).map((option) => option.value)).toEqual(["", "2026", "2023"]);
+  act(() => userEvent.selectOptions(yearSelect, "2023"));
+  expect(Array.from(screen.getByLabelText("News month").options).map((option) => option.value)).toEqual(["10"]);
+  archiveIndexPayload = {
+    ...archiveIndexPayload,
+    feeds: {
+      ...archiveIndexPayload.feeds,
+      global: { months: { ...archiveIndexPayload.feeds.global.months, "2027-01": { count: 1, pages: 1 } } },
+    },
+  };
+  act(() => window.dispatchEvent(new Event("focus")));
+  await waitFor(() => expect(Array.from(yearSelect.options).map((option) => option.value)).toContain("2027"));
+  act(() => userEvent.selectOptions(yearSelect, "2027"));
+  expect(screen.getByLabelText("News month")).toHaveValue("01");
+  await waitFor(() => expect(loadArchivePage.mock.calls.some(([url]) => url.includes("archive/global/2027-01/1.json.gz"))).toBe(true));
 });

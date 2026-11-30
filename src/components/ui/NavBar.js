@@ -7,6 +7,7 @@ import { NavLink, useLocation } from "react-router-dom";
 import categories from "../../data/categories.json";
 import { useCountry } from "../../context/CountryProvider";
 import { useArchive } from "../../context/ArchiveProvider";
+import { availableArchiveDates } from "../../data/archiveDates";
 
 const titleCase = (value) => value.charAt(0).toUpperCase() + value.slice(1);
 const monthName = (value) => new Date(2000, Number(value) - 1, 1).toLocaleString("en", { month: "long" });
@@ -18,7 +19,7 @@ const NavBar = () => {
   const category = categories.find((item) => pathname.replace(/\/+$/, "") === `/${item}`);
   const feed = category ? `${country}-${category}` : "global";
   const availableMonths = index?.feeds?.[feed]?.months || {};
-  const dates = Object.keys(availableMonths).sort().reverse();
+  const dates = availableArchiveDates(availableMonths);
   const years = [...new Set(dates.map((date) => date.slice(0, 4)))];
   const monthsInYear = dates.filter((date) => date.startsWith(`${year}-`));
   const navbarToggle = useRef();
@@ -26,7 +27,7 @@ const NavBar = () => {
   useLayoutEffect(() => {
     if (!index || !year) return;
     const feedMonths = index.feeds?.[feed]?.months || {};
-    const feedDates = Object.keys(feedMonths).sort().reverse();
+    const feedDates = availableArchiveDates(feedMonths);
     const feedYears = [...new Set(feedDates.map((date) => date.slice(0, 4)))];
     if (!feedDates.length) {
       setYear("");
@@ -34,7 +35,7 @@ const NavBar = () => {
     } else if (!feedYears.includes(year)) {
       setYear(feedDates[0].slice(0, 4));
       setMonth(feedDates[0].slice(5));
-    } else if (!feedMonths[`${year}-${month}`]) {
+    } else if (!feedDates.includes(`${year}-${month}`)) {
       setMonth(feedDates.find((date) => date.startsWith(`${year}-`)).slice(5));
     }
   }, [feed, index, year, month, setYear, setMonth]); // Feed change must select a valid archive period.

@@ -8,6 +8,8 @@ India/US category. The scheduled fetch job runs every six hours, archives
 incoming stories and the current live cache before rolling retention, then
 commits both kinds of data. Archive pages are gzip compressed; the browser
 downloads and decompresses only the selected pages.
+The selectors list only months with stories from October 2023 onward and
+refresh their availability when the tab becomes active or every 15 minutes.
 
 To rebuild the archive from Git history, use a full clone and run
 `python3 py-script/news_archive.py`. The backfill reads historical feed

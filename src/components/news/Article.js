@@ -10,7 +10,7 @@ const Article = (props) => {
     props.article;
   return (
     <Col md={6} sm={12} lg={6} xl={4}>
-      <Card className="shadow my-4">
+      <Card className="article-card">
         <div className="d-flex justify-content-end position-absolute end-0">
           <Badge bg="danger" pill>
             {source.name}
@@ -25,7 +25,7 @@ const Article = (props) => {
         <Card.Body>
           <Card.Title>{title ? title : ""}</Card.Title>
           <Card.Text>{description ? description : ""}</Card.Text>
-          <Card.Text as="div" className="text-muted small">
+          <Card.Text as="div" className="article-meta">
             <div>
               <b>Author :</b> {author ? author : "Anonymous"}
             </div>

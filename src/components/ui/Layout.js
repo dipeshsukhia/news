@@ -12,22 +12,21 @@ const Layout = (props) => {
     <LoadProgressProvider>
       <CountryProvider>
         <ArchiveProvider>
-        <NavBar />
-        <Container fluid className="mb-5">
-          {props.children}
-          <ScrollButton />
-        </Container>
-        <footer className="navbar bg-dark text-white justify-content-center fixed-bottom">
-          Copyright © {new Date().getFullYear()}&nbsp;
-          <Link
-            to="https://dipeshsukhia.github.io/"
-            className=" text-bg-dark text-decoration-none"
-            target="_blnk"
-          >
-            Dipesh Sukhia.
-          </Link>
-          <span className="d-none d-sm-block">&nbsp;All Rights Reserved.</span>
-        </footer>
+          <div className="site-frame">
+            <NavBar />
+            <main className="site-main">
+              <Container className="site-shell">
+                {props.children}
+              </Container>
+            </main>
+            <ScrollButton />
+            <footer className="site-footer">
+              <Container className="site-shell footer-inner">
+                <span>© {new Date().getFullYear()} Top News</span>
+                <span>Made by <Link to="https://dipeshsukhia.github.io/" target="_blank" rel="noopener noreferrer">Dipesh Sukhia</Link></span>
+              </Container>
+            </footer>
+          </div>
         </ArchiveProvider>
       </CountryProvider>
     </LoadProgressProvider>

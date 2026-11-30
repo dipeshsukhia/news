@@ -1,13 +1,8 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import Button from "react-bootstrap/Button";
 
 const ScrollButton = () => {
   const [visible, setVisible] = useState(false);
-
-  const toggleVisible = () => {
-    const scrolled = document.documentElement.scrollTop;
-    setVisible(scrolled > 300);
-  };
 
   const scrollToTop = () => {
     window.scrollTo({
@@ -16,7 +11,11 @@ const ScrollButton = () => {
     });
   };
 
-  window.addEventListener("scroll", toggleVisible);
+  useEffect(() => {
+    const toggleVisible = () => setVisible(document.documentElement.scrollTop > 300);
+    window.addEventListener("scroll", toggleVisible, { passive: true });
+    return () => window.removeEventListener("scroll", toggleVisible);
+  }, []);
 
   return (
     <div

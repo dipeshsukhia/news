@@ -1,7 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
-import Container from "react-bootstrap/Container";
 import Row from "react-bootstrap/Row";
 import Alert from "react-bootstrap/Alert";
+import Button from "react-bootstrap/Button";
 import axios from "axios";
 import Article from "./Article";
 import Loader from "../ui/Loader";
@@ -19,7 +19,7 @@ const News = ({ category }) => {
   const [page, setPage] = useState(0);
   const nextPage = useRef(() => {});
   const { country } = useCountry();
-  const { index, indexLoading, indexError, year, month } = useArchive();
+  const { index, indexLoading, indexError, year, month, setYear, setMonth } = useArchive();
   const { setLoadProgress } = useLoadProgress();
   const isArchive = Boolean(year && month);
   const archiveIndexLoading = isArchive && indexLoading;
@@ -28,9 +28,8 @@ const News = ({ category }) => {
   const archiveMonth = `${year}-${month}`;
   const archiveMeta = index?.feeds?.[feed]?.months?.[archiveMonth];
   const liveFile = category ? `${country}-en-${category}.json` : "everything-en-news.json";
-  const heading = category
-    ? `${country.toUpperCase()} - Top ${category.charAt(0).toUpperCase() + category.slice(1)} Headlines`
-    : "Top News Headlines";
+  const heading = category ? `${category.charAt(0).toUpperCase() + category.slice(1)} news` : "Top headlines";
+  const edition = category ? (country === "in" ? "India" : "United States") : "Around the world";
   const monthLabel = isArchive
     ? new Date(Number(year), Number(month) - 1, 1).toLocaleString("en", { month: "long", year: "numeric" })
     : "";
@@ -106,24 +105,38 @@ const News = ({ category }) => {
 
   return (
     <>
-      <h1 className="text-center mt-4 mb-4">{heading}{isArchive && ` — ${monthLabel}`}</h1>
+      <div className="news-heading">
+        <div>
+          <div className="news-heading-label">{isArchive ? "From the archive" : "Latest news"}</div>
+          <h1>{heading}</h1>
+          <p className="news-heading-subtitle">{edition} · {isArchive ? monthLabel : "Latest available stories"}</p>
+        </div>
+        {isArchive && archiveMeta && <span className="news-count">{archiveMeta.count.toLocaleString()} stories</span>}
+      </div>
       {loading && <Loader />}
-      {error && <Alert variant="danger"><Alert.Heading>{error}</Alert.Heading></Alert>}
+      {error && <Alert variant="danger" className="mt-4"><Alert.Heading>News could not be loaded</Alert.Heading>{error}</Alert>}
       {!loading && !error && articles.length === 0 &&
-        <Alert variant="info">No news is stored for this selection.</Alert>}
+        <div className="empty-state">
+          <div className="empty-state-icon" aria-hidden="true">
+            <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+              <rect x="3" y="5" width="18" height="16" rx="2" /><path d="M7 3v4M17 3v4M3 10h18M8 15h8" />
+            </svg>
+          </div>
+          <h2>No stories for this period</h2>
+          <p>Choose another available month, or return to the latest headlines.</p>
+          <Button variant="dark" onClick={() => { setYear(""); setMonth(""); }}>View latest news</Button>
+        </div>}
       <InfiniteScroll
         dataLength={articles.length}
         next={() => nextPage.current(page + 1)}
         hasMore={Boolean(isArchive && archiveMeta && page < archiveMeta.pages && !error)}
         loader={<Loader />}
       >
-        <Container>
-          <Row>
+          <Row className="g-3 mt-2">
             {articles.map((article, articleIndex) =>
               <Article key={article.url || `${article.title}-${articleIndex}`} article={article} />
             )}
           </Row>
-        </Container>
       </InfiniteScroll>
     </>
   );

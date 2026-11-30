@@ -1,4 +1,4 @@
-import React, { useRef } from "react";
+import React, { useLayoutEffect, useRef } from "react";
 import Form from "react-bootstrap/Form";
 import Container from "react-bootstrap/Container";
 import Nav from "react-bootstrap/Nav";
@@ -8,6 +8,9 @@ import categories from "../../data/categories.json";
 import { useCountry } from "../../context/CountryProvider";
 import { useArchive } from "../../context/ArchiveProvider";
 
+const titleCase = (value) => value.charAt(0).toUpperCase() + value.slice(1);
+const monthName = (value) => new Date(2000, Number(value) - 1, 1).toLocaleString("en", { month: "long" });
+
 const NavBar = () => {
   const { country, setcountry, countries } = useCountry();
   const { pathname } = useLocation();
@@ -15,82 +18,99 @@ const NavBar = () => {
   const category = categories.find((item) => pathname.replace(/\/+$/, "") === `/${item}`);
   const feed = category ? `${country}-${category}` : "global";
   const availableMonths = index?.feeds?.[feed]?.months || {};
-  const years = [...new Set(Object.keys(index?.feeds || {}).flatMap((name) =>
-    Object.keys(index.feeds[name].months).map((value) => value.slice(0, 4))
-  ))].sort().reverse();
-  const monthsInYear = Object.keys(availableMonths).filter((value) => value.startsWith(`${year}-`)).sort().reverse();
-  const navbarCollapse = useRef();
-  const collapseNavBar = () => window.innerWidth < 992 && navbarCollapse.current.click();
-  const capitalizeFirstLetter = (string) => string.charAt(0).toUpperCase() + string.slice(1);
-  
+  const dates = Object.keys(availableMonths).sort().reverse();
+  const years = [...new Set(dates.map((date) => date.slice(0, 4)))];
+  const monthsInYear = dates.filter((date) => date.startsWith(`${year}-`));
+  const navbarToggle = useRef();
+
+  useLayoutEffect(() => {
+    if (!index || !year) return;
+    const feedMonths = index.feeds?.[feed]?.months || {};
+    const feedDates = Object.keys(feedMonths).sort().reverse();
+    const feedYears = [...new Set(feedDates.map((date) => date.slice(0, 4)))];
+    if (!feedDates.length) {
+      setYear("");
+      setMonth("");
+    } else if (!feedYears.includes(year)) {
+      setYear(feedDates[0].slice(0, 4));
+      setMonth(feedDates[0].slice(5));
+    } else if (!feedMonths[`${year}-${month}`]) {
+      setMonth(feedDates.find((date) => date.startsWith(`${year}-`)).slice(5));
+    }
+  }, [feed, index, year, month, setYear, setMonth]); // Feed change must select a valid archive period.
+
+  const collapseNavBar = () => {
+    if (window.innerWidth < 1200 && navbarToggle.current?.getAttribute("aria-expanded") === "true") {
+      navbarToggle.current.click();
+    }
+  };
+
+  const selectYear = (selectedYear) => {
+    setYear(selectedYear);
+    setMonth(selectedYear ? dates.find((date) => date.startsWith(`${selectedYear}-`))?.slice(5) || "" : "");
+  };
+
   return (
-    <Navbar expand="lg" sticky="top" bg="dark" data-bs-theme="dark">
-      <Container fluid>
-        <NavLink className="navbar-brand" to="/">
-          {process.env.REACT_APP_NAME}
-        </NavLink>
-        <Navbar.Toggle ref={navbarCollapse} aria-controls="basic-navbar-nav" />
-        <Navbar.Collapse id="basic-navbar-nav">
-          <Nav className="me-auto">
-            {categories.map((category) => {
-              return (
-                <Nav.Item key={category}>
-                  <NavLink className="nav-link" to={`/${category}`} onClick={collapseNavBar}>
-                    {capitalizeFirstLetter(category)}
+    <header className="site-header">
+      <Navbar expand="xl" bg="dark" data-bs-theme="dark" className="site-navbar">
+        <Container className="site-shell">
+          <NavLink className="navbar-brand site-brand" to="/" onClick={collapseNavBar}>
+            {process.env.REACT_APP_NAME || "Top News"}<span aria-hidden="true">.</span>
+          </NavLink>
+          <Navbar.Toggle ref={navbarToggle} aria-controls="category-navigation" aria-label="Toggle categories" />
+          <Navbar.Collapse id="category-navigation">
+            <Nav className="category-nav ms-xl-auto" aria-label="News categories">
+              {categories.map((item) => (
+                <Nav.Item key={item}>
+                  <NavLink className="nav-link" to={`/${item}`} onClick={collapseNavBar}>
+                    {titleCase(item)}
                   </NavLink>
                 </Nav.Item>
-              );
-            })}
-          </Nav>
-          <Form className="d-flex align-items-center gap-2 flex-wrap">
-            <Form.Label htmlFor="yearSelector" className="mb-0 text-white">Year</Form.Label>
-            <Form.Select id="yearSelector" aria-label="News year" className="bg-dark text-white w-auto"
-              value={year} disabled={indexLoading || !index}
-              onChange={(event) => {
-                const selectedYear = event.target.value;
-                setYear(selectedYear);
-                const available = Object.keys(availableMonths).filter((value) => value.startsWith(`${selectedYear}-`)).sort().reverse();
-                setMonth(selectedYear ? (available[0]?.slice(5) || "12") : "");
-              }}>
-              <option value="">Latest</option>
-              {years.map((value) => <option value={value} key={value}>{value}</option>)}
-            </Form.Select>
-            <Form.Label htmlFor="monthSelector" className="mb-0 text-white">Month</Form.Label>
-            <Form.Select id="monthSelector" aria-label="News month" className="bg-dark text-white w-auto"
-              value={month} disabled={!year || indexLoading || !index}
-              onChange={(event) => setMonth(event.target.value)}>
-              {!year && <option value="">Select year</option>}
-              {year && Array.from({ length: 12 }, (_, number) => {
-                const value = String(number + 1).padStart(2, "0");
-                return <option value={value} key={value}>
-                  {new Date(2000, number, 1).toLocaleString("en", { month: "long" })}
-                  {monthsInYear.includes(`${year}-${value}`) ? "" : " (no news)"}
-                </option>;
-              })}
-            </Form.Select>
-            {category && <>
-            <Form.Label htmlFor="countrySelector" className="mb-0 text-white">Country</Form.Label>
-            <Form.Select
-              id="countrySelector"
-              aria-label="News country"
-              className="bg-dark text-white"
-              style={{ width: "auto" }}
-              onChange={(e) => {setcountry(e.target.value); collapseNavBar();}}
-              value={country}
-            >
-              {countries.map((country) => {
-                return (
-                  <option value={country} key={country}>
-                    {country.toUpperCase()}
-                  </option>
-                );
-              })}
-            </Form.Select>
-            </>}
+              ))}
+            </Nav>
+          </Navbar.Collapse>
+        </Container>
+      </Navbar>
+      <div className="archive-toolbar">
+        <Container className="site-shell toolbar-inner">
+          <div className="toolbar-title">
+            <span className="toolbar-kicker">BROWSE NEWS</span>
+            <span className="toolbar-description">Explore the archive by date</span>
+          </div>
+          <Form className="archive-controls" aria-label="Filter news archive">
+            {category && (
+              <Form.Group className="filter-field filter-field-country" controlId="countrySelector">
+                <Form.Label>Edition</Form.Label>
+                <Form.Select aria-label="News country" value={country} onChange={(event) => setcountry(event.target.value)}>
+                  {countries.map((item) => (
+                    <option value={item} key={item}>{item === "in" ? "India" : "United States"}</option>
+                  ))}
+                </Form.Select>
+              </Form.Group>
+            )}
+            <Form.Group className="filter-field" controlId="yearSelector">
+              <Form.Label>Year</Form.Label>
+              <Form.Select aria-label="News year" value={year} disabled={indexLoading || !index}
+                onChange={(event) => selectYear(event.target.value)}>
+                <option value="">Latest</option>
+                {years.map((item) => <option value={item} key={item}>{item}</option>)}
+              </Form.Select>
+            </Form.Group>
+            <Form.Group className="filter-field filter-field-month" controlId="monthSelector">
+              <Form.Label>Month</Form.Label>
+              <Form.Select aria-label="News month" value={month} disabled={!year || indexLoading || !index}
+                onChange={(event) => setMonth(event.target.value)}>
+                {!year && <option value="">Choose a year</option>}
+                {monthsInYear.map((date) => (
+                  <option value={date.slice(5)} key={date}>{monthName(date.slice(5))}</option>
+                ))}
+              </Form.Select>
+            </Form.Group>
+            {year && <button type="button" className="latest-link" onClick={() => selectYear("")}>View latest</button>}
           </Form>
-        </Navbar.Collapse>
-      </Container>
-    </Navbar>
+        </Container>
+      </div>
+    </header>
   );
 };
 

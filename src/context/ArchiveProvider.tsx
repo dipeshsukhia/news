@@ -23,8 +23,18 @@ export const ArchiveProvider = ({ children }: PropsWithChildren) => {
   const [index, setIndex] = useState<ArchiveIndex | null>(null);
   const [indexLoading, setIndexLoading] = useState(true);
   const [indexError, setIndexError] = useState("");
-  const [year, setYear] = useState("");
-  const [month, setMonth] = useState("");
+  const [year, setYear] = useState(() => localStorage.getItem("newsYear") || "");
+  const [month, setMonth] = useState(() => localStorage.getItem("newsMonth") || "");
+
+  useEffect(() => {
+    if (year) localStorage.setItem("newsYear", year);
+    else localStorage.removeItem("newsYear");
+  }, [year]);
+
+  useEffect(() => {
+    if (month) localStorage.setItem("newsMonth", month);
+    else localStorage.removeItem("newsMonth");
+  }, [month]);
 
   useEffect(() => {
     let active = true;

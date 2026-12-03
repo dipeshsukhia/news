@@ -65,6 +65,24 @@ test("switches global home from latest to a selected archive month", async () =>
   expect(screen.queryByLabelText("News country")).not.toBeInTheDocument();
 });
 
+test("restores the selected archive year and month after refresh", async () => {
+  const user = userEvent.setup();
+  const firstRender = render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
+  await waitFor(() => expect(screen.getByLabelText("News year")).not.toBeDisabled());
+  await user.selectOptions(screen.getByLabelText("News year"), "2026");
+  await user.selectOptions(screen.getByLabelText("News month"), "11");
+  expect(await screen.findByText("Archived global")).toBeInTheDocument();
+  expect(localStorage.getItem("newsYear")).toBe("2026");
+  expect(localStorage.getItem("newsMonth")).toBe("11");
+
+  firstRender.unmount();
+  render(<MemoryRouter initialEntries={["/"]}><App /></MemoryRouter>);
+  await waitFor(() => expect(screen.getByLabelText("News year")).not.toBeDisabled());
+  expect(screen.getByLabelText("News year")).toHaveValue("2026");
+  expect(screen.getByLabelText("News month")).toHaveValue("11");
+  expect(await screen.findByText("Archived global")).toBeInTheDocument();
+});
+
 test("loads the selected country archive on a category page", async () => {
   const user = userEvent.setup();
   render(<MemoryRouter initialEntries={["/general"]}><App /></MemoryRouter>);
